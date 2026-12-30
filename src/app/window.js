@@ -22,10 +22,9 @@ function run(argv) {
   };
   ObjC.registerSubclass({
     name: 'CreateGIFDelegate',
-    protocols: ['NSApplicationDelegate', 'NSWindowDelegate'],
+    superclass: 'NSObject',
     methods: {
       'applicationDidFinishLaunching:': { types: ['void', ['id']], implementation: front },
-      'applicationShouldTerminateAfterLastWindowClosed:': { types: ['bool', ['id']], implementation: () => true },
       'windowWillClose:': { types: ['void', ['id']], implementation: () => app.terminate(null) },
     },
   });
