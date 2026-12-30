@@ -1,0 +1,69 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261230092642
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.EXE -command . 'D:\a\_temp\dbbc5857-2c32-4676-ba76-e4718f014c01.ps1'
+Process ID: 8684
+PSVersion: 5.1.26100.34029
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.34029
+BuildVersion: 10.0.26100.34029
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is C:\out\log.txt
+Microsoft Windows NT 10.0.26100.0
+Downloading Create GIF...
+Done. In File Explorer, select two or more images, right-click, then Send to > Create GIF (test).
+On Windows 11, choose Show more options first.
+shortcut -> C:\Users\runneradmin\AppData\Local\MATES\Create GIF test\create-gif.exe
+True
+
+Name         Id MainWindowTitle
+----         -- ---------------
+create-gif 4348                
+msedge     1056                
+msedge     1264 Create GIF     
+msedge     3448                
+msedge     4620                
+msedge     4936                
+msedge     5116                
+msedge     5276                
+msedge     5600                
+msedge     5744                
+msedge     7936                
+msedge     8240
+
+
+ID      : 1
+W       : 600
+H       : 600
+KB      : 15
+Quality : 1
+Over    : False
+
+Name                
+----                
+boot-1_animation.gif
+
+== press Create GIF, then Done
+True
+left running: 0
+
+Name                   Length
+----                   ------
+boot-1.png              18723
+boot-1_animation.gif    14165
+boot-1_animation_2.gif  14165
+boot-2.png              18305
+boot-3.png              19158
+
+**********************
+Windows PowerShell transcript end
+End time: 20261230092721
+**********************
