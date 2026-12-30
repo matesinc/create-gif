@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Create GIF</title>
+<style>
+:root{--bg:#fff;--sf:#f5f5f5;--bd:#e5e5e5;--ink:#000;--i70:rgba(0,0,0,.7);--i45:rgba(0,0,0,.58);--ac:#ca2a4a;--ac1:rgba(202,42,74,.08);--ok:#27500a;--bad:#791f1f;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--sf:#242424;--bd:rgba(255,255,255,.16);--ink:#fff;--i70:rgba(255,255,255,.7);--i45:rgba(255,255,255,.6);--ac:#e85a78;--ac1:rgba(232,90,120,.14);--ok:#a6d284;--bad:#f09a96}}
+*{box-sizing:border-box;margin:0}html,body{height:100%}[hidden]{display:none!important}
+body{font:400 14px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr)}
+.set{padding:20px 24px;overflow:auto;border-right:1px solid var(--bd)}.pre{padding:20px 24px;display:flex;flex-direction:column;min-height:0;min-width:0}
+h2{font-size:14px;font-weight:500;margin:0 0 8px}section{margin-bottom:20px}
+.op{display:flex;gap:10px;padding:9px 11px;border:1px solid var(--bd);margin-bottom:-1px;position:relative}.op:has(:checked){border-color:var(--ac);background:var(--ac1);z-index:1}
+.op small{display:block;font-size:12px;color:var(--i70)}input[type=radio],input[type=checkbox]{accent-color:var(--ac);margin-top:3px;flex:none}
+.seg{display:flex}.seg button{flex:1;margin-right:-1px}.seg button[aria-pressed=true]{border-color:var(--ac);background:var(--ac1);z-index:1;position:relative}
+button,input[type=text],select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:0;height:34px;padding:0 12px}
+input[type=text]{user-select:text;-webkit-user-select:text}input[type=text],select{width:100px}button:hover{background:var(--sf)}
+.go{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:500}@media(prefers-color-scheme:dark){.go{color:#1a1a1a}}.go:hover{background:var(--ac);filter:brightness(.92)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}button:disabled{opacity:.45}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.chk{display:flex;gap:8px;align-items:flex-start}
+details summary{cursor:pointer;padding:4px 0;margin-bottom:10px;color:var(--i70)}
+.fr{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;flex:none}.f{width:92px;flex:none;text-align:center;cursor:grab}.f .im{height:72px;border:1px solid var(--bd);background:var(--sf);display:flex;align-items:center;justify-content:center;position:relative}
+.f img{max-width:100%;max-height:100%;pointer-events:none}.f .n{position:absolute;left:0;top:0;background:var(--ink);color:var(--bg);font-size:11px;padding:0 5px}.f p{font-size:11px;color:var(--i70);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0 2px}
+.f button{height:24px;width:30px;padding:0}.f.over .im{border-color:var(--ac)}
+.view{flex:1;min-height:120px;background:var(--sf);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.view img{max-width:100%;max-height:100%;object-fit:contain}
+.busy{position:absolute;right:8px;top:8px;background:var(--ink);color:var(--bg);font-size:12px;padding:2px 8px}
+.facts{display:flex;gap:24px;margin-top:12px}.facts span{color:var(--i70)}.facts b{font-weight:500}.ok{color:var(--ok)}.bad{color:var(--bad)}
+#tip{min-height:40px;margin-top:6px;color:var(--i70)}
+footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 24px;border-top:1px solid var(--bd)}#msg{margin-right:auto;user-select:text;-webkit-user-select:text}
+#upd{padding:8px 24px;background:var(--ac1);display:flex;gap:12px;align-items:center}#upd button{height:26px}
+</style></head><body>
+<div id="upd" hidden><span id="updt">A new version of Create GIF is available.</span><button id="cp">Copy the install line</button></div>
+<main><div class="set">
+<section><div class="row" style="margin:0"><label for="sec">Seconds per frame</label><input id="sec" type="text" inputmode="decimal" value="0.5" aria-describedby="serr"></div><p id="serr" class="bad" aria-live="polite" style="font-size:12px"></p></section>
+<section role="radiogroup" aria-labelledby="hs"><h2 id="hs">Size</h2>
+<label class="op"><input type="radio" name="w" value="900" checked><span>Email (recommended)<small>Sharp on phones and most screens</small></span></label>
+<label class="op"><input type="radio" name="w" value="1200"><span>Email, extra sharp<small>Heavier. Best when little moves</small></span></label>
+<label class="op"><input type="radio" name="w" value="600"><span>Email, small file<small>Softer. Good for half-width images</small></span></label>
+<label class="op"><input type="radio" name="w" value="0"><span>Original size<small>For decks and Slack, not email</small></span></label>
+<label class="op" id="cw" hidden><input type="radio" name="w" value="c"><span>Custom width<small id="cwt"></small></span></label></section>
+<section><h2>Quality</h2><div class="seg" role="group" aria-label="Quality"><button data-q="0">Best</button><button data-q="1">Balanced</button><button data-q="2">Smallest</button></div>
+<label class="chk" style="margin-top:12px"><input type="checkbox" id="keep"><span>Keep under 500 KB</span></label></section>
+<details id="more"><summary>More options</summary>
+<div class="row"><label for="col">Colours</label><select id="col"><option>256</option><option>128</option><option>64</option><option>32</option><option>16</option></select></div>
+<div class="row"><label for="los">Compression (lossy)</label><select id="los"><option value="0">None</option><option value="30">Light</option><option value="60">Medium</option><option value="80">Strong</option><option value="140">Very strong</option></select></div>
+<div class="row"><label for="cus">Custom width (px)</label><input id="cus" type="text" inputmode="numeric" placeholder="680"></div>
+<label class="chk"><input type="checkbox" id="dit" checked><span>Dither<small style="display:block;font-size:12px;color:var(--i70)">Smoother gradients and photos, slightly bigger file</small></span></label></details>
+</div><div class="pre"><h2>Frame order</h2><div class="fr" id="fr"></div>
+<div class="view"><img id="gif" alt="Preview of the GIF"><span class="busy" id="busy">Working…</span></div>
+<div class="facts"><div><span>File size</span> <b id="fs">…</b></div><div><span>Size</span> <b id="dim">…</b></div></div><p id="tip" aria-live="polite"></p></div></main>
+<footer><span id="msg" aria-live="polite"></span><button id="x">Cancel</button><button id="go" class="go" disabled>Create GIF</button></footer>
+<script>
+const $=i=>document.getElementById(i),P=[[256,30],[128,60],[64,80]];let info,order=[],q=1,cur=null,seq=0,timer,done=false;
+new EventSource('alive');
+const w=()=>document.querySelector('input[name=w]:checked').value;
+function width(){return w()==='c'?+$('cus').value||0:+w()}
+function secs(){const v=$('sec').value.trim().replace(',','.');const n=/^(\d+\.?\d*|\.\d+)$/.test(v)?+v:NaN;return n>=.02&&n<=655?n:null}
+function strip(){const b=$('fr');b.textContent='';order.forEach((o,i)=>{const d=document.createElement('div');d.className='f';d.draggable=true;d.title=info.Files[o].Name;
+d.innerHTML='<div class="im"><img alt=""><span class="n"></span></div><p></p><button>‹</button> <button>›</button>';d.querySelector('img').src='thumb/'+o;d.querySelector('.n').textContent=i+1;d.querySelector('p').textContent=info.Files[o].Name;
+const [l,r]=d.querySelectorAll('button');l.setAttribute('aria-label','Move '+info.Files[o].Name+' earlier');r.setAttribute('aria-label','Move '+info.Files[o].Name+' later');l.disabled=!i;r.disabled=i===order.length-1;l.onclick=()=>move(i,i-1);r.onclick=()=>move(i,i+1);
+d.ondragstart=e=>{e.dataTransfer.setData('text/plain',i);e.dataTransfer.effectAllowed='move'};d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();move(+e.dataTransfer.getData('text/plain'),i)};b.append(d)})}
+function move(a,b){if(a!==b){order.splice(b,0,order.splice(a,1)[0])}strip();draw()}
+function sync(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.q===q));if(q<3){$('col').value=P[q][0];$('los').value=P[q][1]}}
+function draw(){clearTimeout(timer);const s=secs();$('serr').textContent=s?'':'Enter a number from 0.02 to 655';cur=null;$('go').disabled=true;if(!s)return;$('busy').hidden=false;$('msg').textContent='';timer=setTimeout(()=>render(s),200)}
+async function render(s){const me=++seq;try{const r=await fetch('render',{method:'POST',body:JSON.stringify({Order:order,Seconds:s,Width:width(),Quality:q,Colors:+$('col').value,Lossy:+$('los').value,Dither:$('dit').checked,KeepKB:$('keep').checked?500:0})});
+if(me!==seq)return;if(!r.ok){const t=await r.text();if(!t.startsWith('superseded')){$('busy').hidden=true;$('msg').textContent=t}return}
+const j=await r.json();if(me!==seq)return;cur=j;$('gif').src='gif/'+j.ID;$('gif').style.maxWidth='min(100%,'+j.W+'px)';$('busy').hidden=true;$('go').disabled=false;
+if($('keep').checked){q=j.Quality;sync()}
+const big=j.KB>500&&w()!=='0';$('fs').textContent=j.KB>=1000?(j.KB/1000).toFixed(1)+' MB':j.KB+' KB';$('fs').className=w()==='0'?'':big?'bad':'ok';$('dim').textContent=j.W+' × '+j.H+' px';
+const f=info.Files[order[0]];let t='';if(j.Over)t=j.W>600?'Still over 500 KB at the smallest quality. Try “Email, small file”.':'Still over 500 KB. Use fewer frames, or images where less changes.';
+else if($('keep').checked)t='Quality was set for you to stay under 500 KB.';else if(big)t='This is large for an email. Tick “Keep under 500 KB” or choose a smaller size.';
+if(width()>f.W)t+=(t?' ':'')+'Your first image is '+f.W+' px wide, so the GIF stays at that size.';$('tip').textContent=t}catch(e){$('busy').hidden=true;$('msg').textContent='Create GIF stopped. Close this window and try again.'}}
+document.querySelectorAll('input[name=w]').forEach(r=>r.onchange=draw);
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{q=+b.dataset.q;$('keep').checked=false;sync();draw()});
+$('keep').onchange=()=>{if(q>2)q=1;sync();draw()};$('sec').oninput=draw;$('dit').onchange=draw;
+$('col').onchange=$('los').onchange=()=>{$('keep').checked=false;q=P.findIndex(p=>p[0]==$('col').value&&p[1]==$('los').value);if(q<0)q=3;sync();draw()};
+function cus(){const v=$('cus').value.trim(),n=/^\d+$/.test(v)?+v:0,on=n>=16&&n<=5000;$('cw').hidden=!on;$('cwt').textContent=n+' px';const c=document.querySelector('input[value=c]');if(on)c.checked=true;else if(c.checked)document.querySelector('input[value="900"]').checked=true}
+$('cus').oninput=()=>{cus();draw()};
+const quit=()=>{fetch('close',{method:'POST'}).catch(()=>{});window.close()};$('x').onclick=quit;
+$('go').onclick=async()=>{if(done)return quit();if(!cur)return;$('go').disabled=true;const r=await fetch('save/'+cur.ID,{method:'POST',body:JSON.stringify({sec:$('sec').value,w:w(),cus:$('cus').value,q,keep:$('keep').checked,col:$('col').value,los:$('los').value,dit:$('dit').checked})});
+if(!r.ok){$('msg').textContent=await r.text();$('go').disabled=false;return}const j=await r.json();done=true;$('msg').textContent='Saved as '+j.Name;$('x').hidden=true;$('go').textContent='Done';$('go').disabled=false;$('go').focus();document.querySelector('main').inert=true};
+document.onkeydown=e=>{if(e.key==='Escape')quit();if(e.key==='Enter'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='SUMMARY'&&!$('go').disabled)$('go').click()};
+(async()=>{info=await(await fetch('info')).json();order=info.Files.map((_,i)=>i);const s=info.Settings;if(s){$('sec').value=s.sec;$('cus').value=s.cus||'';cus();const r=document.querySelector('input[name=w][value="'+s.w+'"]');if(r&&!r.closest('[hidden]'))r.checked=true;q=s.q;$('keep').checked=s.keep;$('dit').checked=s.dit;$('col').value=s.col;$('los').value=s.los}
+sync();strip();draw();try{const u=await(await fetch('update')).json();if(u.Newer){$('upd').hidden=false;$('cp').onclick=async()=>{try{await navigator.clipboard.writeText(u.Install);$('cp').textContent='Copied. Paste it into '+(info.Windows?'PowerShell':'Terminal')}catch(e){$('updt').textContent=u.Install}}}}catch(e){}})();
+</script></body></html>

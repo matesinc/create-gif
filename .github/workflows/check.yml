@@ -1,0 +1,71 @@
+name: Check on real machines
+on: { push: { branches: [test] } }
+permissions: { contents: write }
+jobs:
+  mac:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, macos-15-intel] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and open
+        run: |
+          mkdir -p ~/out; exec > >(tee ~/out/log.txt) 2>&1
+          sw_vers; uname -m
+          bash install.sh
+          W="$HOME/Library/Services/Create GIF test.workflow"; B="$W/Contents/Resources/bin"
+          A=arm64; [ "$(uname -m)" = arm64 ] || A=amd64
+          mkdir -p ~/pics; cp .github/images/*.png ~/pics; cd ~/pics
+          echo "== services"; /System/Library/CoreServices/pbs -dump_pboard 2>/dev/null | grep -A3 -i "create gif" | head
+          echo "== api"
+          "$B/create-gif-$A" --serve boot-1.png boot-2.png boot-3.png > ~/url.txt & sleep 4; U=$(cat ~/url.txt)
+          curl -s "$U"info; R=$(curl -s -d '{"Order":[0,1,2],"Seconds":0.75,"Width":600,"Quality":1,"Dither":true}' "$U"render); echo "$R"
+          curl -s -d '{}' "$U"save/1; curl -s -X POST "$U"close; ls -l
+          sips -s format heic boot-1.png --out h1.heic; sips -s format heic boot-2.png --out h2.heic
+          "$B/create-gif-$A" --serve h1.heic h2.heic > ~/url2.txt & sleep 4; curl -s "$(cat ~/url2.txt)"info; curl -s -X POST "$(cat ~/url2.txt)"close
+          echo; echo "== window through the Quick Action"
+          (/usr/bin/automator -i "$PWD/boot-1.png
+          $PWD/boot-2.png
+          $PWD/boot-3.png" "$W" || true) & sleep 20
+          pgrep -fl "create-gif|osascript"; screencapture -x ~/out/window.png; ls -l ~/out
+          osascript -e 'tell application "System Events" to get name of every window of (every process whose background only is false)' || true
+      - name: Return results
+        if: always()
+        run: |
+          cd ~; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; cd r
+          git checkout -q --orphan "ci-${{ matrix.os }}"; git rm -rfq .; cp ~/out/* .; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm results; git push -qf origin "ci-${{ matrix.os }}"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and open
+        shell: powershell
+        run: |
+          mkdir C:\out | Out-Null; Start-Transcript C:\out\log.txt
+          [Environment]::OSVersion.VersionString
+          Get-Content -Raw windows\install.ps1 | Invoke-Expression
+          $lnk = Join-Path ([Environment]::GetFolderPath('SendTo')) 'Create GIF (test).lnk'
+          $exe = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath; "shortcut -> $exe"; Test-Path $exe
+          mkdir C:\pics | Out-Null; copy .github\images\*.png C:\pics; $f = (dir C:\pics\*.png).FullName
+          Start-Process $lnk -ArgumentList ($f | % { "`"$_`"" })
+          Start-Sleep 20
+          Get-Process create-gif, msedge -EA SilentlyContinue | select Name, Id, MainWindowTitle | ft | Out-String
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save('C:\out\window.png')
+          Start-Process $exe -ArgumentList (@('--serve') + $f) -RedirectStandardOutput C:\url.txt; Start-Sleep 5; $u = (gc C:\url.txt).Trim()
+          (irm ($u + 'render') -Method Post -Body '{"Order":[0,1,2],"Seconds":0.75,"Width":600,"Quality":1,"Dither":true}') | Out-String
+          irm ($u + 'save/1') -Method Post -Body '{}' | Out-String; try { irm ($u + 'close') -Method Post } catch {}
+          Get-Process msedge -EA SilentlyContinue | ? MainWindowTitle | % { $_.CloseMainWindow() }; Start-Sleep 6
+          "left running: " + @(Get-Process create-gif -EA SilentlyContinue).Count
+          dir C:\pics | ft Name, Length | Out-String; Get-MpThreatDetection -EA SilentlyContinue | Out-String
+          Stop-Transcript
+      - name: Return results
+        if: always()
+        shell: bash
+        run: |
+          cd /c; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; cd r
+          git checkout -q --orphan ci-windows; git rm -rfq .; cp /c/out/* .; git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm results; git push -qf origin ci-windows

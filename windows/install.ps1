@@ -3,8 +3,8 @@ function Install-CreateGif {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $base = 'https://raw.githubusercontent.com/matesinc/create-gif/main/windows'
-    $dir = Join-Path $env:LOCALAPPDATA 'MATES\Create GIF'
+    $base = 'https://raw.githubusercontent.com/matesinc/create-gif/test/windows'
+    $dir = Join-Path $env:LOCALAPPDATA 'MATES\Create GIF test'
     $files = 'create-gif.exe', 'gifsicle.exe'
 
     Write-Host 'Downloading Create GIF...'
@@ -21,13 +21,13 @@ function Install-CreateGif {
 
     $exe = Join-Path $dir 'create-gif.exe'
     $shell = New-Object -ComObject WScript.Shell
-    $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('SendTo')) 'Create GIF.lnk'))
+    $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('SendTo')) 'Create GIF (test).lnk'))
     $link.TargetPath = $exe
     $link.WorkingDirectory = $dir
     $link.Description = 'Turn the selected images into a looping GIF'
     $link.Save()
 
-    Write-Host 'Done. In File Explorer, select two or more images, right-click, then Send to > Create GIF.'
+    Write-Host 'Done. In File Explorer, select two or more images, right-click, then Send to > Create GIF (test).'
     Write-Host 'On Windows 11, choose Show more options first.'
 }
 Install-CreateGif

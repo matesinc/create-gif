@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/binary"
-	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"image/gif"
@@ -16,7 +14,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"sync"
 
 	_ "golang.org/x/image/bmp"
 	"golang.org/x/image/draw"
@@ -24,67 +24,80 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// build makes the GIF from paths, in order. delay is in hundredths of a second.
-func build(paths []string, delay int, out string) error {
-	sourceAlpha = nil
-	var frames []*image.NRGBA
-	for i, p := range paths {
-		im, err := load(p)
-		if err != nil {
-			return fmt.Errorf("Could not read this image: %s", filepath.Base(p))
-		}
-		if i > 0 {
-			im = fit(im, frames[0].Rect.Dx(), frames[0].Rect.Dy())
-		} else if im.Rect.Dx() > 65535 || im.Rect.Dy() > 65535 {
-			return errors.New("The first image is too large for a GIF.")
-		}
-		frames = append(frames, im)
+// Image is one source image, upright and in sRGB.
+type Image struct {
+	*image.NRGBA
+	Alpha bool
+}
+
+type Look struct {
+	Width  int // 0 = as the first image; never enlarges
+	Colors int
+	Dither float32 // 0 to 1
+}
+
+// frames quantises the images, in order. Pixels that do not change are left out of later frames.
+func frames(ims []Image, k Look) *gif.GIF {
+	first := ims[0].Rect
+	w, h := first.Dx(), first.Dy()
+	if k.Width > 0 && k.Width < w {
+		h = max(1, int(math.Round(float64(h)*float64(k.Width)/float64(w))))
+		w = k.Width
 	}
-	// letterboxing is white unless a source image has transparency
-	hadAlpha := false
-	for i := range frames {
-		if sourceAlpha[i] {
-			hadAlpha = true
-		}
+	alpha := false
+	for _, m := range ims {
+		alpha = alpha || m.Alpha
 	}
-	if !hadAlpha {
-		for _, f := range frames {
-			onWhite(f)
-		}
-	}
-	g := &gif.GIF{LoopCount: 0}
-	w, h := frames[0].Rect.Dx(), frames[0].Rect.Dy()
-	shown := make([]byte, len(frames[0].Pix)) // source value that last painted each pixel
-	for i, f := range frames {
-		skip := make([]bool, w*h)
-		for p := 0; p < w*h; p++ {
-			o := p * 4
-			if hadAlpha {
-				skip[p] = f.Pix[o+3] < 128
-				continue
+	sized := make([]*image.NRGBA, len(ims))
+	each(len(ims), func(i int) {
+		sized[i] = fit(ims[i].NRGBA, w, h)
+		if !alpha {
+			if sized[i] == ims[i].NRGBA && !sized[i].Opaque() {
+				c := *sized[i]
+				c.Pix = append([]byte{}, c.Pix...)
+				sized[i] = &c
 			}
-			if i > 0 && near(f.Pix[o:o+3], shown[o:o+3], 2) {
+			onWhite(sized[i])
+		}
+	})
+	skips := make([][]bool, len(ims))
+	shown := make([]byte, w*h*4) // source value that last painted each pixel
+	for i, f := range sized {
+		skip := make([]bool, w*h)
+		for p := range skip {
+			o := p * 4
+			if alpha {
+				skip[p] = f.Pix[o+3] < 128
+			} else if i > 0 && near(f.Pix[o:o+3], shown[o:o+3], 2) {
 				skip[p] = true
 			} else {
 				copy(shown[o:o+3], f.Pix[o:o+3])
 			}
 		}
-		g.Image = append(g.Image, quantize(f, skip))
-		g.Delay = append(g.Delay, delay)
-		d := byte(gif.DisposalNone)
-		if hadAlpha {
-			d = gif.DisposalBackground
+		skips[i] = skip
+	}
+	g := &gif.GIF{Image: make([]*image.Paletted, len(ims)), Delay: make([]int, len(ims)), Disposal: make([]byte, len(ims))}
+	each(len(ims), func(i int) {
+		g.Image[i] = quantize(sized[i], skips[i], k.Colors, k.Dither)
+		g.Delay[i] = 50
+		g.Disposal[i] = gif.DisposalNone
+		if alpha {
+			g.Disposal[i] = gif.DisposalBackground
 		}
-		g.Disposal = append(g.Disposal, d)
+	})
+	return g
+}
+
+// each runs f for 0..n-1 on the available processors.
+func each(n int, f func(int)) {
+	var wg sync.WaitGroup
+	slots := make(chan bool, runtime.NumCPU())
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		slots <- true
+		go func() { defer func() { <-slots; wg.Done() }(); f(i) }()
 	}
-	fh, err := os.Create(out)
-	if err == nil {
-		err = gif.EncodeAll(fh, g)
-	}
-	if err == nil {
-		err = fh.Close()
-	}
-	return err
+	wg.Wait()
 }
 
 func near(a, b []byte, t int) bool {
@@ -99,30 +112,28 @@ func near(a, b []byte, t int) bool {
 
 // ---------- loading ----------
 
-var sourceAlpha []bool
-
-func load(p string) (*image.NRGBA, error) {
+func load(p string) (Image, error) {
 	data, err := os.ReadFile(p)
 	if err != nil {
-		return nil, err
+		return Image{}, err
 	}
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		// HEIC, AVIF, PSD and other formats macOS can read: convert with the built-in sips
 		dir, e := os.MkdirTemp("", "mkgif")
 		if e != nil {
-			return nil, e
+			return Image{}, e
 		}
 		defer os.RemoveAll(dir)
 		t := filepath.Join(dir, "x.tiff")
 		if e := exec.Command("/usr/bin/sips", "-s", "format", "tiff", p, "--out", t).Run(); e != nil {
-			return nil, err
+			return Image{}, err
 		}
 		if data, e = os.ReadFile(t); e != nil {
-			return nil, err
+			return Image{}, err
 		}
 		if src, _, e = image.Decode(bytes.NewReader(data)); e != nil {
-			return nil, err
+			return Image{}, err
 		}
 	}
 	icc, orient := metadata(data)
@@ -130,8 +141,7 @@ func load(p string) (*image.NRGBA, error) {
 	im := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	draw.Draw(im, im.Rect, src, b.Min, draw.Src)
 	toSRGB(im, icc)
-	sourceAlpha = append(sourceAlpha, !im.Opaque())
-	return rotate(im, orient), nil
+	return Image{rotate(im, orient), !im.Opaque()}, nil
 }
 
 func metadata(d []byte) (icc []byte, orient int) {
@@ -449,7 +459,7 @@ type entry struct {
 	n float64
 }
 
-func quantize(im *image.NRGBA, skip []bool) *image.Paletted {
+func quantize(im *image.NRGBA, skip []bool, colors int, strength float32) *image.Paletted {
 	hist := map[uint32]int{}
 	clear, total := false, 0
 	for p, s := range skip {
@@ -461,9 +471,9 @@ func quantize(im *image.NRGBA, skip []bool) *image.Paletted {
 		hist[uint32(im.Pix[o])<<16|uint32(im.Pix[o+1])<<8|uint32(im.Pix[o+2])]++
 		total++
 	}
-	limit := 256
+	limit := min(256, max(4, colors))
 	if clear {
-		limit = 255
+		limit--
 	}
 	type kv struct {
 		k uint32
@@ -487,7 +497,7 @@ func quantize(im *image.NRGBA, skip []bool) *image.Paletted {
 	fixed := 0
 	// keep flat colours (brand colours, white backgrounds) exact
 	for _, e := range list {
-		if len(list) > limit && (fixed >= 48 || float64(e.n) < 0.004*float64(total)) {
+		if len(list) > limit && (fixed >= limit*3/16 || float64(e.n) < 0.004*float64(total)) {
 			break
 		}
 		exact[e.k] = uint8(fixed)
@@ -531,7 +541,6 @@ func quantize(im *image.NRGBA, skip []bool) *image.Paletted {
 	out := image.NewPaletted(im.Rect, cp)
 	cache := make([]int16, 1<<21)
 	cur, next := make([][3]float32, w+2), make([][3]float32, w+2)
-	const strength = 0.8
 	for y := 0; y < h; y++ {
 		x, end, dir := 0, w, 1
 		if y&1 == 1 {
