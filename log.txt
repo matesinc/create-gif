@@ -1,0 +1,111 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+arm64
+Downloading Create GIF...
+Done. In Finder, select two or more images, right-click, then Quick Actions > Create GIF (test).
+Not there? Choose Customise in that menu and tick Create GIF (test), or log out and back in.
+== services
+        NSBundlePath = "/Users/runner/Library/Services/Create GIF test.workflow";
+        NSIconName = NSActionTemplate;
+        NSKeyEquivalent =         {
+        };
+--
+            default = "Create GIF (test)";
+        };
+        NSMessage = runWorkflowAsService;
+        NSRequiredContext =         {
+== api
+{"Files":[{"Name":"boot-1.png","W":600,"H":600},{"Name":"boot-2.png","W":600,"H":600},{"Name":"boot-3.png","W":600,"H":600}],"Settings":null,"Version":"2.0-test1","Windows":false}
+{"ID":1,"W":600,"H":600,"KB":15,"Quality":1,"Over":false}
+{"Name":"boot-1_animation.gif"}
+total 152
+-rw-r--r--  1 runner  staff  14165 Dec 30 09:31 boot-1_animation.gif
+-rw-r--r--  1 runner  staff  18723 Dec 30 09:31 boot-1.png
+-rw-r--r--  1 runner  staff  18305 Dec 30 09:31 boot-2.png
+-rw-r--r--  1 runner  staff  19158 Dec 30 09:31 boot-3.png
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+/Users/runner/pics/boot-1.png
+  /Users/runner/pics/h1.heic
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+/Users/runner/pics/boot-2.png
+  /Users/runner/pics/h2.heic
+{"Files":[{"Name":"h1.heic","W":600,"H":600},{"Name":"h2.heic","W":600,"H":600}],"Settings":{},"Version":"2.0-test1","Windows":false}
+
+== window through the Quick Action
+(
+  ""
+)
+total 336
+-rw-r--r--  1 runner  staff    1549 Dec 30 09:31 log.txt
+-rw-r--r--@ 1 runner  staff  165778 Dec 30 09:32 window.png
+window process 1246
+Call graph:
+    1193 Thread_6526   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1193 start  (in dyld) + 6076  [0x18a21ab98]
+    +   1193 ???  (in osascript)  load address 0x1000f4000 + 0x1b80  [0x1000f5b80]
+    +     1193 OSAExecuteEvent  (in OpenScripting) + 76  [0x1a9167f44]
+    +       1193 JavaScriptComponent  (in JavaScript) + 1336  [0x100b68c80]
+    +         1193 -[NSInvocation invoke]  (in CoreFoundation) + 424  [0x18a687a74]
+    +           1193 __invoking___  (in CoreFoundation) + 148  [0x18a687be4]
+    +             1193 -[JSStorage(JSProcedures) handleEvent:inContext:modeFlags:resultingResultID:]  (in JavaScriptOSA) + 2208  [0x24b1fb928]
+    +               1193 -[JSValue callWithArguments:]  (in JavaScriptCore) + 268  [0x1a92a64f4]
+    +                 1193 JSObjectCallAsFunction  (in JavaScriptCore) + 428  [0x1a91ad84c]
+    +                   1193 JSC::Interpreter::executeCall(JSC::JSObject*, JSC::CallData const&, JSC::JSValue, JSC::ArgList const&)  (in JavaScriptCor
+    +                     1193 vmEntryToJavaScriptTrampoline  (in JavaScriptCore) + 8  [0x1aa88ffd8]
+    +                       1193 jsc_llint_llintOpWithMetadata__llintOpWithReturn__llintOp__commonOp__fn__fn__makeReturn__fn__fn__2088_fn__opGetByIdSl
+    +                         1193 llint_slow_path_get_by_id  (in JavaScriptCore) + 328  [0x1a92c1984]
+    +                           1193 JSC::LLInt::performLLIntGetByID(JSC::BytecodeIndex, JSC::CodeBlock*, JSC::JSGlobalObject*, JSC::JSValue, JSC::Ide
+    +                             1193 JSC::JSCallbackObject<JSC::JSNonFinalObject>::getOwnPropertySlot(JSC::JSObject*, JSC::JSGlobalObject*, JSC::Pro
+    +                               1193 JSAEObjectGetProperty  (in JavaScriptAppleEvents) + 316  [0x24b1bce8c]
+    +                                 1193 JSObjectCallAsFunction  (in JavaScriptCore) + 428  [0x1a91ad84c]
+    +                                   1193 JSC::Interpreter::executeCall(JSC::JSObject*, JSC::CallData const&, JSC::JSValue, JSC::ArgList const&)  (
+    +                                     1193 jsc_llint_1919_doVMEntry__copyArgsDone_LowLevelInterpreter64_asm_178  (in JavaScriptCore) + 32  [0x1aa8
+    +                                       1193 JSC::callObjCCallbackFunction(JSC::JSGlobalObject*, JSC::CallFrame*)  (in JavaScriptCore) + 272  [0x1
+    +                                         1193 JSC::objCCallbackFunctionCallAsFunction(OpaqueJSContext const*, OpaqueJSValue*, OpaqueJSValue*, uns
+    +                                           1193 JSC::ObjCCallbackFunctionImpl::call(JSContext*, OpaqueJSValue*, unsigned long, OpaqueJSValue cons
+    +                                             1193 -[NSInvocation invoke]  (in CoreFoundation) + 424  [0x18a687a74]
+    +                                               1193 __invoking___  (in CoreFoundation) + 148  [0x18a687be4]
+    +                                                 1193 __JSOCObjectGetPropertyBlock_block_invoke  (in JavaScriptAppleEvents) + 632  [0x24b1b59f4]
+    +                                                   1193 JSOCInvokeMethod  (in JavaScriptAppleEvents) + 1460  [0x24b1de6f8]
+    +                                                     1193 JSOCInvoke  (in JavaScriptAppleEvents) + 1308  [0x24b1ddcbc]
+    +                                                       1193 ffi_call_int  (in libffi.dylib) + 1220  [0x19cd7baf0]
+    +                                                         1193 ffi_call_SYSV  (in libffi.dylib) + 80  [0x19cd73050]
+    +                                                           1193 -[NSApplication run]  (in AppKit) + 480  [0x18e5bebe4]
+    +                                                             1193 -[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:de
+    +                                                               1193 _DPSNextEvent  (in AppKit) + 684  [0x18e5cba34]
+    +                                                                 1193 _BlockUntilNextEventMatchingListInModeWithFilter  (in HIToolbox) + 76  [0x1
+    +                                                                   1193 ReceiveNextEventCommon  (in HIToolbox) + 676  [0x1961564e8]
+    +                                                                     1193 RunCurrentEventLoopInMode  (in HIToolbox) + 324  [0x19615327c]
+    +                                                                       1193 CFRunLoopRunSpecific  (in CoreFoundation) + 572  [0x18a6a5368]
+    +                                                                         1193 __CFRunLoopRun  (in CoreFoundation) + 1208  [0x18a6a5ea8]
+    +                                                                           1193 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x18a6a75
+    +                                                                             1193 mach_msg  (in libsystem_kernel.dylib) + 24  [0x18a579fa8]
+    +                                                                               1193 mach_msg_overwrite  (in libsystem_kernel.dylib) + 484  [0x18a
+    +                                                                                 1193 mach_msg2_internal  (in libsystem_kernel.dylib) + 76  [0x18
+    +                                                                                   1193 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x18a57
+    1193 Thread_6529
+== click Create GIF, then Done
+osascript frontmost false
+button Create GIF of group 2 of UI element 1 of scroll area 1 of group 1 of group 1 of window Create GIF of application process osascript
+boot-1_animation_2.gif
+boot-1_animation.gif
+boot-1.png
+boot-2.png
+boot-3.png
+h1.heic
+h2.heic
+{"sec":"0.5","w":"900","cus":"","q":1,"keep":false,"col":"128","los":"60","dit":true}
+osascript frontmost false
+button Done of group 1 of UI element 1 of scroll area 1 of group 1 of group 1 of window Create GIF of application process osascript
+left running after Done:        0
+== second time: settings remembered, close with the keyboard
+boot-1_animation_2.gif
+boot-1_animation_3.gif
+boot-1_animation.gif
+boot-1.png
+boot-2.png
+boot-3.png
+h1.heic
+h2.heic
+left running after cmd-W:        0
