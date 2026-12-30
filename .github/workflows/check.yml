@@ -27,8 +27,11 @@ jobs:
           (/usr/bin/automator -i "$PWD/boot-1.png
           $PWD/boot-2.png
           $PWD/boot-3.png" "$W" || true) & sleep 20
-          pgrep -fl "create-gif|osascript"; screencapture -x ~/out/window.png; ls -l ~/out
-          osascript -e 'tell application "System Events" to get name of every window of (every process whose background only is false)' || true
+          screencapture -x ~/out/window.png; ls -l ~/out
+          echo "== press Create GIF, then Done"
+          osascript -e 'tell application "System Events" to key code 36' || true; sleep 3; screencapture -x ~/out/saved.png; ls ~/pics
+          cat "$HOME/Library/Application Support/MATES/Create GIF/settings.json"; echo
+          osascript -e 'tell application "System Events" to key code 36' || true; sleep 5; echo "left running: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"
       - name: Return results
         if: always()
         run: |
@@ -58,7 +61,9 @@ jobs:
           Start-Process $exe -ArgumentList (@('--serve') + $f) -RedirectStandardOutput C:\url.txt; Start-Sleep 5; $u = (gc C:\url.txt).Trim()
           (irm ($u + 'render') -Method Post -Body '{"Order":[0,1,2],"Seconds":0.75,"Width":600,"Quality":1,"Dither":true}') | Out-String
           irm ($u + 'save/1') -Method Post -Body '{}' | Out-String; try { irm ($u + 'close') -Method Post } catch {}
-          Get-Process msedge -EA SilentlyContinue | ? MainWindowTitle | % { $_.CloseMainWindow() }; Start-Sleep 6
+          "== press Create GIF, then Done"; $k = New-Object -ComObject WScript.Shell; $k.AppActivate('Create GIF'); Start-Sleep 1; $k.SendKeys('{ENTER}'); Start-Sleep 3
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save('C:\out\saved.png')
+          $k.SendKeys('{ENTER}'); Start-Sleep 6
           "left running: " + @(Get-Process create-gif -EA SilentlyContinue).Count
           dir C:\pics | ft Name, Length | Out-String; Get-MpThreatDetection -EA SilentlyContinue | Out-String
           Stop-Transcript

@@ -19,7 +19,7 @@ func openWindow(url, tmp string, closed func()) func() {
 		if _, err := os.Stat(edge); err != nil {
 			continue
 		}
-		c := exec.Command(edge, "--app="+url, "--window-size=960,760", "--no-first-run", "--no-default-browser-check",
+		c := exec.Command(edge, "--app="+url, "--window-size=960,700", "--no-first-run", "--no-default-browser-check",
 			"--disable-extensions", "--disable-sync", "--user-data-dir="+filepath.Join(tmp, "edge"))
 		if c.Start() == nil {
 			return func() {
