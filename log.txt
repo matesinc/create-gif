@@ -1,0 +1,50 @@
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+arm64
+Downloading Create GIF...
+Done. In Finder, select two or more images, right-click, then Quick Actions > Create GIF (test).
+Not there? Choose Customise in that menu and tick Create GIF (test), or log out and back in.
+== services
+        NSBundlePath = "/Users/runner/Library/Services/Create GIF test.workflow";
+        NSIconName = NSActionTemplate;
+        NSKeyEquivalent =         {
+        };
+--
+            default = "Create GIF (test)";
+        };
+        NSMessage = runWorkflowAsService;
+        NSRequiredContext =         {
+== api
+{"Files":[{"Name":"boot-1.png","W":600,"H":600},{"Name":"boot-2.png","W":600,"H":600},{"Name":"boot-3.png","W":600,"H":600}],"Settings":null,"Version":"2.0-test1","Windows":false}
+{"ID":1,"W":600,"H":600,"KB":15,"Quality":1,"Over":false}
+{"Name":"boot-1_animation.gif"}
+total 152
+-rw-r--r--  1 runner  staff  14165 Dec 30 08:51 boot-1_animation.gif
+-rw-r--r--  1 runner  staff  18723 Dec 30 08:51 boot-1.png
+-rw-r--r--  1 runner  staff  18305 Dec 30 08:51 boot-2.png
+-rw-r--r--  1 runner  staff  19158 Dec 30 08:51 boot-3.png
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+/Users/runner/pics/boot-1.png
+  /Users/runner/pics/h1.heic
+IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+/Users/runner/pics/boot-2.png
+  /Users/runner/pics/h2.heic
+{"Files":[{"Name":"h1.heic","W":600,"H":600},{"Name":"h2.heic","W":600,"H":600}],"Settings":{},"Version":"2.0-test1","Windows":false}
+
+== window through the Quick Action
+(
+  ""
+)
+total 304
+-rw-r--r--  1 runner  staff    1549 Dec 30 08:51 log.txt
+-rw-r--r--@ 1 runner  staff  150993 Dec 30 08:51 window.png
+== press Create GIF, then Done
+boot-1_animation.gif
+boot-1.png
+boot-2.png
+boot-3.png
+h1.heic
+h2.heic
+{}
+left running:        2
