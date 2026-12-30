@@ -15,15 +15,32 @@ function run(argv) {
   view.autoresizingMask = $.NSViewWidthSizable | $.NSViewHeightSizable;
   win.contentView = view;
   view.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString($(argv[0]))));
-  win.center;
-  win.makeKeyAndOrderFront(null);
+  const front = () => {
+    app.activateIgnoringOtherApps(true);
+    win.makeKeyAndOrderFront(null);
+    win.makeFirstResponder(view);
+  };
+  ObjC.registerSubclass({
+    name: 'CreateGIFDelegate',
+    protocols: ['NSApplicationDelegate', 'NSWindowDelegate'],
+    methods: {
+      'applicationDidFinishLaunching:': { types: ['void', ['id']], implementation: front },
+      'applicationShouldTerminateAfterLastWindowClosed:': { types: ['bool', ['id']], implementation: () => true },
+      'windowWillClose:': { types: ['void', ['id']], implementation: () => app.terminate(null) },
+    },
+  });
+  const delegate = $.CreateGIFDelegate.alloc.init;
+  app.delegate = delegate;
+  win.delegate = delegate;
   app.applicationIconImage = $.NSWorkspace.sharedWorkspace.iconForFileType($('gif'));
-  app.finishLaunching;
-  app.activateIgnoringOtherApps(true);
-  let turns = 0;
-  while (win.isVisible || win.isMiniaturized) {
-    const e = app.nextEventMatchingMaskUntilDateInModeDequeue($.NSEventMaskAny, $.NSDate.dateWithTimeIntervalSinceNow(0.25), $.NSDefaultRunLoopMode, true);
-    if (!e.isNil()) app.sendEvent(e);
-    if (++turns === 3) { app.activateIgnoringOtherApps(true); win.makeKeyAndOrderFront(null); win.makeFirstResponder(view); }
-  }
+  // a small menu, so that cmd-C, cmd-V, cmd-W and cmd-Q work
+  const bar = $.NSMenu.alloc.init, item = $.NSMenuItem.alloc.init, menu = $.NSMenu.alloc.initWithTitle($('Create GIF'));
+  [['Cut', 'cut:', 'x'], ['Copy', 'copy:', 'c'], ['Paste', 'paste:', 'v'], ['Select All', 'selectAll:', 'a'], ['Close', 'performClose:', 'w'], ['Quit Create GIF', 'terminate:', 'q']]
+    .forEach(m => menu.addItemWithTitleActionKeyEquivalent($(m[0]), m[1], $(m[2])));
+  bar.addItem(item);
+  item.submenu = menu;
+  app.mainMenu = bar;
+  win.center;
+  front();
+  app.run;
 }

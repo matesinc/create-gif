@@ -28,10 +28,24 @@ jobs:
           $PWD/boot-2.png
           $PWD/boot-3.png" "$W" || true) & sleep 20
           screencapture -x ~/out/window.png; ls -l ~/out
-          echo "== press Create GIF, then Done"
-          osascript -e 'tell application "System Events" to key code 36' || true; sleep 3; screencapture -x ~/out/saved.png; ls ~/pics
+          echo "== click Create GIF, then Done"
+          cat > ~/click.scpt <<'AS'
+          tell application "System Events"
+            set p to first process whose name contains "osascript" or name contains "Create GIF"
+            log (name of p) & " frontmost " & (frontmost of p)
+            tell window 1 of p
+              set {x, y} to position
+              set {w, h} to size
+            end tell
+            click at {x + w - 70, y + h - 32}
+          end tell
+          AS
+          osascript ~/click.scpt || true; sleep 3; screencapture -x ~/out/saved.png; ls ~/pics
           cat "$HOME/Library/Application Support/MATES/Create GIF/settings.json"; echo
-          osascript -e 'tell application "System Events" to key code 36' || true; sleep 5; echo "left running: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"
+          osascript ~/click.scpt || true; sleep 5; echo "left running after Done: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"
+          echo "== second time: settings remembered, close with the keyboard"
+          "$B/create-gif-$A" boot-1.png boot-2.png 2> ~/err.txt & sleep 8; osascript -e 'tell application "System Events" to key code 36'; sleep 3; ls ~/pics; screencapture -x ~/out/again.png
+          osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 5; echo "left running after cmd-W: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"; cat ~/err.txt
       - name: Return results
         if: always()
         run: |
