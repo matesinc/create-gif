@@ -11,7 +11,7 @@ jobs:
       - name: Upgrade from the published version, then make a GIF by clicking
         env: { CREATE_GIF_BRANCH: "${{ github.ref_name }}" }
         run: |
-          set -x; S="$HOME/Library/Services"
+          exec > >(tee ~/log.txt) 2>&1; set -x; S="$HOME/Library/Services"
           lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           curl -fsSL https://raw.githubusercontent.com/matesinc/create-gif/main/install.sh | env -u CREATE_GIF_BRANCH bash
           mkdir -p "$S/Create GIF test.workflow"
@@ -34,6 +34,13 @@ jobs:
           AS
           lim 30 osascript ~/click.scpt; sleep 3; ls -l; test -s boot-1_animation.gif
           lim 30 osascript ~/click.scpt; sleep 6; ! pgrep -f 'create-gif-'
+      - name: Say what went wrong
+        if: failure()
+        run: |
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          W=$(lim 20 osascript -e 'tell application "System Events" to get {name, frontmost, name of windows} of (every process whose background only is false)' 2>&1)
+          P=$(pgrep -fl 'create-gif|osascript' | cut -c1-90)
+          echo "::error::$( (tail -14 ~/log.txt | cut -c1-230; echo "WINDOWS $W"; echo "PROCS $P") | tr '\n' '~')"
   windows:
     runs-on: windows-latest
     timeout-minutes: 12
