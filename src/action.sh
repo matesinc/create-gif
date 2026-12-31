@@ -1,7 +1,7 @@
-# Create GIF (test): opens the Create GIF window for the selected images.
+# Create GIF: opens the Create GIF window for the selected images.
 arch=amd64; [ "$(uname -m)" = arm64 ] && arch=arm64
 for base in "$HOME/Library/Services" "/Library/Services"; do
-  app="$base/Create GIF test.workflow/Contents/Resources/bin/create-gif-$arch"
+  app="$base/Create GIF.workflow/Contents/Resources/bin/create-gif-$arch"
   [ -x "$app" ] && break
 done
 if [ ! -x "$app" ]; then

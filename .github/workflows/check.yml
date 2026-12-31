@@ -1,41 +1,30 @@
 name: Check on real machines
 on: { push: { branches: [test] } }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-14, macos-15-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel, macos-26] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Install and open
+      - name: Upgrade from the published version, then make a GIF by clicking
+        env: { CREATE_GIF_BRANCH: "${{ github.ref_name }}" }
         run: |
-          mkdir -p ~/out; exec > >(tee ~/out/log.txt) 2>&1
-          set +e; lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          url() { for i in $(seq 30); do [ -s "$1" ] && break; sleep 0.5; done; cat "$1"; }
-          sw_vers; uname -m
+          set -x; S="$HOME/Library/Services"
+          lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          curl -fsSL https://raw.githubusercontent.com/matesinc/create-gif/main/install.sh | env -u CREATE_GIF_BRANCH bash
+          mkdir -p "$S/Create GIF test.workflow"
           bash install.sh
-          W="$HOME/Library/Services/Create GIF test.workflow"; B="$W/Contents/Resources/bin"
-          A=arm64; [ "$(uname -m)" = arm64 ] || A=amd64
-          mkdir -p ~/pics; cp .github/images/*.png ~/pics; cd ~/pics
-          echo "== services"; /System/Library/CoreServices/pbs -dump_pboard 2>/dev/null | grep -A3 -i "create gif" | head
-          echo "== api"
-          "$B/create-gif-$A" --serve boot-1.png boot-2.png boot-3.png > ~/url.txt & U=$(url ~/url.txt)
-          curl -s "$U"info; R=$(curl -s -d '{"Order":[0,1,2],"Seconds":0.75,"Width":600,"Quality":1,"Dither":true}' "$U"render); echo "$R"
-          curl -s -d '{}' "$U"save/1; curl -s -X POST "$U"close; ls -l
-          sips -s format heic boot-1.png --out h1.heic; sips -s format heic boot-2.png --out h2.heic
-          "$B/create-gif-$A" --serve h1.heic h2.heic > ~/url2.txt & curl -s "$(url ~/url2.txt)"info; curl -s -X POST "$(cat ~/url2.txt)"close
-          echo; echo "== window through the Quick Action"
-          (/usr/bin/automator -i "$PWD/boot-1.png
+          test ! -e "$S/Create GIF test.workflow"; test ! -e "$S/Create GIF.workflow/Contents/Resources/bin/mkgif-arm64"
+          mkdir ~/pics; cp .github/images/*.png ~/pics; cd ~/pics
+          sips -s format heic boot-1.png --out photo.heic
+          (automator -i "$PWD/boot-1.png
           $PWD/boot-2.png
-          $PWD/boot-3.png" "$W" || true) & sleep 20
-          screencapture -x ~/out/window.png; ls -l ~/out
-          P=$(pgrep -f "JavaScript -e"); echo "window process $P"; lim 20 sample $P 2 -file ~/out/sample.txt >/dev/null 2>&1; sed -n "/Call graph/,/^$/p" ~/out/sample.txt | head -45 | cut -c1-150
-          echo "== click Create GIF, then Done"
+          $PWD/photo.heic" "$S/Create GIF.workflow" || true) & sleep 20
           cat > ~/click.scpt <<'AS'
           tell application "System Events"
             set p to first process whose name contains "osascript" or name contains "Create GIF"
-            log (name of p) & " frontmost " & (frontmost of p)
             tell window 1 of p
               set {x, y} to position
               set {w, h} to size
@@ -43,51 +32,25 @@ jobs:
             click at {x + w - 70, y + h - 32}
           end tell
           AS
-          lim 20 osascript ~/click.scpt; sleep 3; screencapture -x ~/out/saved.png; ls ~/pics
-          cat "$HOME/Library/Application Support/MATES/Create GIF/settings.json"; echo
-          lim 20 osascript ~/click.scpt; sleep 5; echo "left running after Done: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"
-          echo "== second time: settings remembered, close with the keyboard"
-          "$B/create-gif-$A" boot-1.png boot-2.png 2> ~/err.txt & sleep 8; lim 20 osascript -e 'tell application "System Events" to key code 36'; sleep 3; ls ~/pics; screencapture -x ~/out/again.png
-          lim 20 osascript -e 'tell application "System Events" to keystroke "w" using command down'; sleep 5; echo "left running after cmd-W: $(pgrep -f 'create-gif-|JavaScript' | wc -l)"; cat ~/err.txt
-      - name: Return results
-        if: always()
-        run: |
-          cd ~; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; cd r
-          git checkout -q --orphan "ci-${{ matrix.os }}"; git rm -rfq .; cp ~/out/* .; git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm results; git push -qf origin "ci-${{ matrix.os }}"
+          lim 30 osascript ~/click.scpt; sleep 3; ls -l; test -s boot-1_animation.gif
+          lim 30 osascript ~/click.scpt; sleep 6; ! pgrep -f 'create-gif-'
   windows:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Install and open
+      - name: Upgrade from the published version, then make a GIF with the keyboard
         shell: powershell
         run: |
-          mkdir C:\out | Out-Null; Start-Transcript C:\out\log.txt
-          [Environment]::OSVersion.VersionString
+          irm https://raw.githubusercontent.com/matesinc/create-gif/main/windows/install.ps1 | iex
+          $env:CREATE_GIF_BRANCH = '${{ github.ref_name }}'
           Get-Content -Raw windows\install.ps1 | Invoke-Expression
-          $lnk = Join-Path ([Environment]::GetFolderPath('SendTo')) 'Create GIF (test).lnk'
-          $exe = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath; "shortcut -> $exe"; Test-Path $exe
-          mkdir C:\pics | Out-Null; copy .github\images\*.png C:\pics; $f = (dir C:\pics\*.png).FullName
-          Start-Process $lnk -ArgumentList ($f | % { "`"$_`"" })
-          Start-Sleep 20
-          Get-Process create-gif, msedge -EA SilentlyContinue | select Name, Id, MainWindowTitle | ft | Out-String
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
-          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save('C:\out\window.png')
-          Start-Process $exe -ArgumentList (@('--serve') + $f) -RedirectStandardOutput C:\url.txt; Start-Sleep 5; $u = (gc C:\url.txt).Trim()
-          (irm ($u + 'render') -Method Post -Body '{"Order":[0,1,2],"Seconds":0.75,"Width":600,"Quality":1,"Dither":true}') | Out-String
-          irm ($u + 'save/1') -Method Post -Body '{}' | Out-String; try { irm ($u + 'close') -Method Post } catch {}
-          "== press Create GIF, then Done"; $k = New-Object -ComObject WScript.Shell; $k.AppActivate('Create GIF'); Start-Sleep 1; $k.SendKeys('{ENTER}'); Start-Sleep 3
-          [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save('C:\out\saved.png')
+          $lnk = Join-Path ([Environment]::GetFolderPath('SendTo')) 'Create GIF.lnk'
+          $exe = Join-Path $env:LOCALAPPDATA 'MATES\Create GIF\create-gif.exe'
+          if ((Get-FileHash $exe).Hash -ne (Get-FileHash windows\create-gif.exe).Hash) { throw 'not upgraded' }
+          mkdir C:\pics | Out-Null; copy .github\images\*.png C:\pics
+          Start-Process $lnk -ArgumentList ((dir C:\pics\*.png).FullName | % { "`"$_`"" }); Start-Sleep 20
+          $k = New-Object -ComObject WScript.Shell; $k.AppActivate('Create GIF'); Start-Sleep 1; $k.SendKeys('{ENTER}'); Start-Sleep 4
+          dir C:\pics; if (-not (Test-Path C:\pics\boot-1_animation.gif)) { throw 'no GIF' }
           $k.SendKeys('{ENTER}'); Start-Sleep 6
-          "left running: " + @(Get-Process create-gif -EA SilentlyContinue).Count
-          dir C:\pics | ft Name, Length | Out-String; Get-MpThreatDetection -EA SilentlyContinue | Out-String
-          Stop-Transcript
-      - name: Return results
-        if: always()
-        shell: bash
-        run: |
-          cd /c; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" r; cd r
-          git checkout -q --orphan ci-windows; git rm -rfq .; cp /c/out/* .; git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm results; git push -qf origin ci-windows
+          if (Get-Process create-gif -EA SilentlyContinue) { throw 'still running' }

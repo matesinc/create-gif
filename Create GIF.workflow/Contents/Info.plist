@@ -12,7 +12,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Create GIF (test)</string>
+				<string>Create GIF</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>runWorkflowAsService</string>

@@ -30,7 +30,7 @@ import (
 	"golang.org/x/image/draw"
 )
 
-const version = "2.0-test1"
+const version = "2.0"
 
 //go:embed ui.html
 var page []byte
